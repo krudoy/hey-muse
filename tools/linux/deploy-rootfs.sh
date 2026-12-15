@@ -141,11 +141,11 @@ REMOTE=/data/techo5-linux/build
 host_build=
 case "$(uname -s)" in
 Linux)
-	[ -z "$ONDEVICE" ] && [ -e /proc/sys/fs/binfmt_misc/qemu-arm ] && [ -x "$HOME/apk/apk.static" ] && host_build=linux;;
+	[ -z "$ONDEVICE" ] && [ -e /proc/sys/fs/binfmt_misc/arm ] && [ -x "$HOME/apk/apk.static" ] && host_build=linux;;
 MINGW*|MSYS*|CYGWIN*)
 	# Git Bash on Windows: the build runs in WSL.
 	[ -z "$ONDEVICE" ] && command -v wsl.exe >/dev/null 2>&1 \
-		&& wsl.exe -d "$WSL_DISTRO" -- bash -c 'test -e /proc/sys/fs/binfmt_misc/qemu-arm -a -x "$HOME/apk/apk.static"' 2>/dev/null \
+		&& wsl.exe -d "$WSL_DISTRO" -- bash -c 'test -e /proc/sys/fs/binfmt_misc/arm -a -x "$HOME/apk/apk.static"' 2>/dev/null \
 		&& host_build=wsl;;
 esac
 if [ -n "$KEEP" ] && [ -z "$host_build" ]; then

@@ -12,7 +12,7 @@ set -euo pipefail
 STAGE=$1; VERSION=$2; TZNAME=$3
 W=$HOME/techo5-build
 APK=$HOME/apk/apk.static
-[ -e /proc/sys/fs/binfmt_misc/qemu-arm ] || { echo "wsl-build: no qemu-arm binfmt (apt install qemu-user-static binfmt-support)" >&2; exit 1; }
+[ -e /proc/sys/fs/binfmt_misc/arm ] || { echo "wsl-build: no qemu-arm binfmt (apt install qemu-user-static binfmt-support)" >&2; exit 1; }
 [ -x "$APK" ] || { echo "wsl-build: no $APK" >&2; exit 1; }
 
 rm -rf "$W"
