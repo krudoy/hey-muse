@@ -60,8 +60,8 @@ type Screen struct {
 	// (display/clock_style.go). The night clock keeps its own look.
 	ClockStyle string `json:"clock_style,omitempty"`
 
-	// WorldClocks are the World style's places, as time zone names ("Europe/London"); none for its
-	// own three.
+	// WorldClocks are the World style's places, as time zone names ("Europe/London"), each optionally
+	// given a name of its own ("Pune=Asia/Kolkata"); none for its own three.
 	WorldClocks []string `json:"world_clocks,omitempty"`
 
 	// NightByHA leaves the night to Home Assistant: the hours are not followed, and it is night only

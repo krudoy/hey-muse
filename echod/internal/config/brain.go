@@ -55,7 +55,10 @@ type Speech struct {
 	Voice string `json:"voice,omitempty"`
 	// Style is how to say it, in words, for a model that takes instructions.
 	Style string `json:"style,omitempty"`
-	Key   string `json:"key,omitempty"`
+	// Speed is the speaking rate for a model that takes one (tts-1, tts-1-hd): 0.25 to 4, with 0
+	// for its own pace.
+	Speed float64 `json:"speed,omitempty"`
+	Key   string  `json:"key,omitempty"`
 }
 
 type BrainMode string

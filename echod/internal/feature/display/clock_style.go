@@ -221,16 +221,20 @@ func worldPlaces(zones []string) []worldPlace {
 	}
 	var out []worldPlace
 	for _, z := range zones {
-		loc, seen := worldZones.locs[z]
+		name, zone, aliased := strings.Cut(z, "=")
+		if !aliased {
+			name, zone = placeName(z), z
+		}
+		loc, seen := worldZones.locs[zone]
 		if !seen {
-			l, err := time.LoadLocation(z)
+			l, err := time.LoadLocation(zone)
 			if err != nil {
-				slog.Warn("screen: a world clock's time zone is not known", "zone", z, "err", err)
+				slog.Warn("screen: a world clock's time zone is not known", "zone", zone, "err", err)
 			}
-			loc, worldZones.locs[z] = l, l
+			loc, worldZones.locs[zone] = l, l
 		}
 		if loc != nil && len(out) < maxWorld {
-			out = append(out, worldPlace{name: placeName(z), loc: loc})
+			out = append(out, worldPlace{name: name, loc: loc})
 		}
 	}
 	return out

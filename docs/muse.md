@@ -104,6 +104,9 @@ has said anything (a bad key, a spent key, no network).
 **How to say it** takes a few words of direction for a model that accepts them, such as "warmly,
 and not too fast". **Speech endpoint** and **Speech model** are for another OpenAI-style
 `/audio/speech` server. Left empty, they mean `https://api.openai.com/v1` and `gpt-4o-mini-tts`.
+**Speech speed** is a rate from 0.25 to 4 for a model that takes one — OpenAI's `tts-1` and
+`tts-1-hd`; the default model takes words instead and is never sent a speed. Left empty, the
+model keeps its own pace.
 
 On a Show or a Spot the voice can also be changed on the device, under Settings → Sound →
 **Speaking voice**.

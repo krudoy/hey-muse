@@ -85,7 +85,7 @@ func museVoice() speech.Voice {
 func speakMuse(ctx context.Context, v speech.Voice, text string, out func(samples []int16) error) error {
 	s := config.Get().Brain.Muse.Speech
 	return speech.Speaker{
-		Cloud: speech.Client{Base: s.Base, Key: s.Key, Model: s.Model, Style: s.Style},
+		Cloud: speech.Client{Base: s.Base, Key: s.Key, Model: s.Model, Style: s.Style, Speed: s.Speed},
 		Local: speech.Installed(),
 	}.Speak(ctx, v, text, out)
 }

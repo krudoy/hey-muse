@@ -80,7 +80,8 @@ func screenSection(w http.ResponseWriter, token string) {
 	fmt.Fprintf(w, `<label for="world">World clock places</label>
 	 <input id="world" name="world" value="%s" placeholder="America/New_York, Europe/London, Asia/Tokyo">
 	 <p class="note">For the World clock style: up to %d time zone names, with commas between them. Leave it
-	  empty for New York, London and Tokyo.%s</p>`, html.EscapeString(places), maxWorldPlaces, fewerPlaces(s.Places))
+	  empty for New York, London and Tokyo. A place can be given a name of your own, like
+	  Pune=Asia/Kolkata, and then shows under that name.%s</p>`, html.EscapeString(places), maxWorldPlaces, fewerPlaces(s.Places))
 	swipe := ""
 	if !config.Get().Screen.NoStyleSwipe {
 		swipe = " checked"
@@ -177,18 +178,33 @@ func saveScreen(r *http.Request) string {
 	return ""
 }
 
-// worldZones is the World style's places as typed, comma-separated time zone names, checked: each one
-// has to be a zone this device knows, and there can be at most maxWorldPlaces. A space in a name is
-// taken for the underscore ("America/New York"). None is the style's own places.
+// worldZones is the World style's places as typed, comma-separated, checked: each one is a time zone
+// name, or a name of your own and a zone, "Pune=Asia/Kolkata"; the zone has to be one this device
+// knows, and there can be at most maxWorldPlaces. A space in a zone name is taken for the underscore
+// ("America/New York"); a name of your own keeps its spaces. None is the style's own places.
 func worldZones(typed string) ([]string, string) {
 	var out []string
 	for _, z := range strings.Split(typed, ",") {
-		z = strings.Join(strings.Fields(z), "_")
+		z = strings.TrimSpace(z)
 		if z == "" {
 			continue
 		}
-		if _, err := time.LoadLocation(z); err != nil || z == "Local" {
-			return nil, fmt.Sprintf("%q is not a time zone this device knows; use a name like America/Chicago or Europe/Paris", z)
+		label, zone, aliased := strings.Cut(z, "=")
+		if !aliased {
+			label, zone = "", z
+		}
+		label = strings.TrimSpace(label)
+		zone = strings.Join(strings.Fields(zone), "_")
+		if aliased && label == "" {
+			return nil, fmt.Sprintf("%q has no name before its =; use a name like Pune=Asia/Kolkata", z)
+		}
+		if _, err := time.LoadLocation(zone); err != nil || zone == "Local" {
+			return nil, fmt.Sprintf("%q is not a time zone this device knows; use a name like America/Chicago or Europe/Paris", zone)
+		}
+		if aliased {
+			z = label + "=" + zone
+		} else {
+			z = zone
 		}
 		out = append(out, z)
 	}

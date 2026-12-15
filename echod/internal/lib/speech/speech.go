@@ -37,6 +37,9 @@ type Client struct {
 	Voice string // empty is DefaultVoice
 	// Style is how to say it, in words, for a model that takes instructions; empty for none.
 	Style string
+	// Speed is the speaking rate asked of a model that takes one (tts-1, tts-1-hd): 0.25 to 4, with
+	// 0 or 1 for its own pace. A model that takes instructions instead is never sent it.
+	Speed float64
 	HTTP  *http.Client
 }
 
@@ -55,14 +58,18 @@ func (c Client) Speak(ctx context.Context, text string, out func(samples []int16
 	if base == "" {
 		base = DefaultBase
 	}
-	body := map[string]string{
-		"model":           orDefault(c.Model, DefaultModel),
+	model := orDefault(c.Model, DefaultModel)
+	body := map[string]any{
+		"model":           model,
 		"voice":           orDefault(c.Voice, DefaultVoice),
 		"input":           text,
 		"response_format": "pcm",
 	}
 	if c.Style != "" {
 		body["instructions"] = c.Style
+	}
+	if c.Speed > 0 && c.Speed != 1 && (model == "tts-1" || model == "tts-1-hd") {
+		body["speed"] = c.Speed
 	}
 	raw, err := json.Marshal(body)
 	if err != nil {

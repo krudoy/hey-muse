@@ -119,10 +119,15 @@ func brainSection(w http.ResponseWriter, token string) {
 	 <input id="speechbase" name="speechbase" value="%s" placeholder="%s" autocomplete="off">
 	 <label for="speechmodel">Speech model (advanced)</label>
 	 <input id="speechmodel" name="speechmodel" value="%s" placeholder="%s" autocomplete="off">
+	 <label for="speechspeed">Speech speed (advanced)</label>
+	 <input id="speechspeed" name="speechspeed" type="number" step="0.05" min="0.25" max="4" value="%s" placeholder="1">
+	 <p class="note">Speed is only for the tts-1 and tts-1-hd models, which take a rate from 0.25 to 4;
+	  the default model takes words instead (How to say it, above) and is not sent a speed. Empty is the
+	  model's own pace.</p>
 	 <p class="note">Any OpenAI-style /audio/speech endpoint will do. Empty is OpenAI's own, with its %s model.</p>
 	 <p><button type="submit">Save</button></p></form></fieldset>`,
 		html.EscapeString(m.Speech.Style), html.EscapeString(m.Speech.Base), speech.DefaultBase,
-		html.EscapeString(m.Speech.Model), speech.DefaultModel, speech.DefaultModel)
+		html.EscapeString(m.Speech.Model), speech.DefaultModel, speedText(m.Speech.Speed), speech.DefaultModel)
 }
 
 // builtInVoice is whether this image has the device's own voice (speech.Local); a test says so itself.
@@ -256,10 +261,26 @@ func saveMusePairing(what string) string {
 	return ""
 }
 
+// speedText is a saved speech speed as the form shows it: empty for the model's own pace.
+func speedText(speed float64) string {
+	if speed == 0 {
+		return ""
+	}
+	return strconv.FormatFloat(speed, 'f', -1, 64)
+}
+
 // saveBrain keeps the form, refusing what could not work rather than keeping it to fail at the next
 // wake word.
 func saveBrain(r *http.Request) string {
 	v := func(k string) string { return strings.TrimSpace(r.PostFormValue(k)) }
+	speed := 0.0
+	if s := v("speechspeed"); s != "" {
+		f, err := strconv.ParseFloat(s, 64)
+		if err != nil || f < 0.25 || f > 4 {
+			return "the speech speed should be a number from 0.25 to 4, or left empty"
+		}
+		speed = f
+	}
 	was := config.Get().Brain
 	b := config.Brain{
 		Mode:     config.BrainMode(v("mode")),
@@ -276,6 +297,7 @@ func saveBrain(r *http.Request) string {
 			Model: v("speechmodel"),
 			Voice: v("speechvoice"),
 			Style: v("speechstyle"),
+			Speed: speed,
 		}},
 	}
 	if b.Mode != config.BrainHomeAssistant && b.Mode != config.BrainDirect && b.Mode != config.BrainMuse {
