@@ -202,7 +202,9 @@ the Spot too, in its settings.
 - **World clock places** (setup page, Screen & Photos tab): the World style's places, as time zone
   names with commas between them, like `America/Chicago, Europe/Paris, Asia/Tokyo`. Up to three; the
   Spot shows the first two. Leave it empty for New York, London and Tokyo. A place can be given a
-  name of your own, like `Pune=Asia/Kolkata`, and then shows under that name.
+  name of your own, like `Pune=Asia/Kolkata`, and then shows under that name. The first row is the
+  device's own place: it shows the name of the place saved for the weather, and "Here" when no
+  place is saved.
 - **Theme**, **Answer time** and **Now playing** (the full page, or a strip over the clock).
 - **Tap on the clock** (Show): *Assist*, as it always was, *Dashboard* to open the dashboard, *Deck*
   to open TECHO5 Deck (until a deck has buttons, a tap still starts Assist), or *Nothing*, for a panel

@@ -32,6 +32,19 @@ who answers. Everything else about the device is TECHO5's, and its own README is
 Smart home control is not part of this. The Echo is the voice. Reaching your lights and speakers is
 Muse's own business, for example through [Muse Home Link](https://gadgets.muse.ai/home-link).
 
+## What this fork (krudoy) adds
+
+Small changes on top, each its own commit, so they can be rebased or dropped:
+
+- **Speech speed for `tts-1` models.** The setup page's Speech speed field sends OpenAI's `speed`
+  parameter with the `tts-1` and `tts-1-hd` models; the default model is never sent one.
+- **Named World clock places.** A place can be written `Pune=Asia/Kolkata` and then shows under
+  that name instead of the zone's city.
+- **The World clock names its own place.** The first row shows the name of the place saved on the
+  setup page — the town the weather is for — instead of "Here", when a place is saved.
+- **A WSL build fix.** The Linux build scripts accept the `arm` binfmt registration name, which is
+  what WSL registers, beside `qemu-arm`.
+
 ## What you need
 
 - An Echo Show 5 that TECHO5 supports, with its bootloader unlocked.
