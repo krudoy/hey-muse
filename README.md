@@ -45,6 +45,9 @@ Small changes on top, each its own commit, so they can be rebased or dropped:
 - **A Russian screen language.** The clock's dates, the forecast's days and the weather's words in
   Russian, picked as the Screen language like the others; the Go fonts the screen draws with
   already carry Cyrillic.
+- **Update checks follow this fork.** The device looks for releases here, not in upstream's
+  repository, so a stock upstream build is never offered beside this fork's changes. Nothing is
+  offered until this repository publishes a release of its own.
 - **A WSL build fix.** The Linux build scripts accept the `arm` binfmt registration name, which is
   what WSL registers, beside `qemu-arm`.
 
