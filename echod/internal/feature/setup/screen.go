@@ -1,6 +1,7 @@
 package setup
 
 import (
+	"context"
 	"fmt"
 	"html"
 	"log/slog"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/HuskerMinion/techo5/echod/internal/config"
 	"github.com/HuskerMinion/techo5/echod/internal/feature/home"
+	"github.com/HuskerMinion/techo5/echod/internal/lib/openmeteo"
 )
 
 // The screen's own settings that a device far from its owner still needs set from a phone: how the
@@ -76,12 +78,14 @@ func screenSection(w http.ResponseWriter, token string) {
 		fmt.Fprintf(w, `<option value="%d"%s>%s</option>`, i, selected(i == cur), html.EscapeString(l))
 	}
 	fmt.Fprint(w, `</select>`)
-	places := strings.Join(config.Get().Screen.WorldClocks, ", ")
+	places := strings.Join(config.Get().Screen.WorldClocks, "\n")
 	fmt.Fprintf(w, `<label for="world">World clock places</label>
-	 <input id="world" name="world" value="%s" placeholder="America/New_York, Europe/London, Asia/Tokyo">
-	 <p class="note">For the World clock style: up to %d time zone names, with commas between them. Leave it
-	  empty for New York, London and Tokyo. A place can be given a name of your own, like
-	  Pune=Asia/Kolkata, and then shows under that name.%s</p>`, html.EscapeString(places), maxWorldPlaces, fewerPlaces(s.Places))
+	 <textarea id="world" name="world" rows="3" placeholder="Warsaw&#10;Mama: Pune&#10;Europe/London">%s</textarea>
+	 <p class="note">For the World clock style: up to %d places, one on a line. A town is looked up when
+	  you save, and its row then shows its weather too; give it a name of your own like Mama: Pune, and
+	  add a country (Warsaw, Poland) when a name is not the town you meant. A time zone name like
+	  Europe/London, or Pune=Asia/Kolkata, still works and shows no weather. Leave it empty for New
+	  York, London and Tokyo.%s</p>`, html.EscapeString(places), maxWorldPlaces, fewerPlaces(s.Places))
 	swipe := ""
 	if !config.Get().Screen.NoStyleSwipe {
 		swipe = " checked"
@@ -144,8 +148,10 @@ func saveScreen(r *http.Request) string {
 	world, has := r.PostForm["world"]
 	var places []string
 	if has {
+		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		defer cancel()
 		var problem string
-		if places, problem = worldZones(strings.Join(world, ",")); problem != "" {
+		if places, problem = worldZones(ctx, strings.Join(world, "\n")); problem != "" {
 			return problem
 		}
 	}
@@ -178,38 +184,189 @@ func saveScreen(r *http.Request) string {
 	return ""
 }
 
-// worldZones is the World style's places as typed, comma-separated, checked: each one is a time zone
-// name, or a name of your own and a zone, "Pune=Asia/Kolkata"; the zone has to be one this device
-// knows, and there can be at most maxWorldPlaces. A space in a zone name is taken for the underscore
-// ("America/New York"); a name of your own keeps its spaces. None is the style's own places.
-func worldZones(typed string) ([]string, string) {
-	var out []string
-	for _, z := range strings.Split(typed, ",") {
-		z = strings.TrimSpace(z)
-		if z == "" {
+// findPlace looks a town up for worldZones; a variable so the tests can answer without a network.
+var findPlace = openmeteo.Find
+
+// bareZones are the time zone names with no slash that nobody means as a town.
+var bareZones = map[string]bool{
+	"UTC": true, "Local": true, "GMT": true, "Factory": true,
+	"EST": true, "MST": true, "HST": true,
+	"EST5EDT": true, "CST6CDT": true, "MST7MDT": true, "PST8PDT": true,
+}
+
+// worldZones is the World style's places as typed, one on a line, checked and put in the form the
+// config keeps. A line is a town ("Warsaw", or "Warsaw, Poland" to say which one), a name of your own
+// and a town ("Mama: Pune"), a time zone name ("Europe/London"), or a name and a zone
+// ("Pune=Asia/Kolkata"). A town is looked up now and kept with its zone and coordinates
+// ("Warsaw=Europe/Warsaw@52.2297,21.0122"), which is what its weather is fetched for; a zone alone
+// has no coordinates and shows no weather. A line already in the kept form is taken as it stands, so
+// saving the page again looks nothing up. The old comma-separated list of zones on one line is still
+// read as the places it was. There can be at most maxWorldPlaces; none is the style's own places.
+func worldZones(ctx context.Context, typed string) ([]string, string) {
+	var lines []string
+	for _, line := range strings.Split(typed, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
 			continue
 		}
-		label, zone, aliased := strings.Cut(z, "=")
-		if !aliased {
-			label, zone = "", z
-		}
-		label = strings.TrimSpace(label)
-		zone = strings.Join(strings.Fields(zone), "_")
-		if aliased && label == "" {
-			return nil, fmt.Sprintf("%q has no name before its =; use a name like Pune=Asia/Kolkata", z)
-		}
-		if _, err := time.LoadLocation(zone); err != nil || zone == "Local" {
-			return nil, fmt.Sprintf("%q is not a time zone this device knows; use a name like America/Chicago or Europe/Paris", zone)
-		}
-		if aliased {
-			z = label + "=" + zone
+		// The places used to be typed comma-separated on one line. That still reads as places when
+		// every part is a zone or a name and a zone; a town with its country ("Warsaw, Poland") has a
+		// part that is neither, and stays one line to look up.
+		if parts := strings.Split(line, ","); len(parts) > 1 && allZoneParts(parts) {
+			lines = append(lines, parts...)
 		} else {
-			z = zone
+			lines = append(lines, line)
 		}
-		out = append(out, z)
+	}
+	var out []string
+	for _, line := range lines {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		place, problem := worldPlace(ctx, strings.TrimSpace(line))
+		if problem != "" {
+			return nil, problem
+		}
+		out = append(out, place)
 	}
 	if len(out) > maxWorldPlaces {
 		return nil, fmt.Sprintf("the World clock has room for %d places at most", maxWorldPlaces)
 	}
 	return out, ""
+}
+
+func allZoneParts(parts []string) bool {
+	for _, part := range parts {
+		if !zonePart(part) {
+			return false
+		}
+	}
+	return true
+}
+
+// zonePart is whether one comma-separated part is a zone, or a name and a zone, as the places were
+// typed before they had a line each. Empty parts (a trailing comma) are let through and dropped later.
+func zonePart(part string) bool {
+	part = strings.TrimSpace(part)
+	if part == "" {
+		return true
+	}
+	if _, zone, aliased := strings.Cut(part, "="); aliased {
+		part = zone
+	}
+	// Coordinates ride after an @, and the comma between them is not a place separator: a kept place
+	// is never split here, because its last part ("21.0122") is no zone.
+	part = strings.Join(strings.Fields(part), "_")
+	if bareZones[part] {
+		return true
+	}
+	_, err := time.LoadLocation(part)
+	return err == nil
+}
+
+// worldPlace is one line of the World places, in the form the config keeps, or why it cannot be.
+func worldPlace(ctx context.Context, line string) (string, string) {
+	if line == "" {
+		return "", "a World clock place is empty"
+	}
+	// Already kept, coordinates and all: taken as it stands once checked, never looked up again.
+	if head, coords, kept := strings.Cut(line, "@"); kept {
+		label, zone, aliased := strings.Cut(head, "=")
+		if !aliased {
+			label, zone = "", head
+		}
+		label, zone = strings.TrimSpace(label), strings.Join(strings.Fields(zone), "_")
+		lat, lon, ok := parseCoords(coords)
+		if !ok {
+			return "", fmt.Sprintf("%q does not end in coordinates like @52.2297,21.0122", line)
+		}
+		if problem := checkZone(line, label, zone, aliased); problem != "" {
+			return "", problem
+		}
+		if label == "" {
+			label = zoneCity(zone)
+		}
+		return fmt.Sprintf("%s=%s@%.4f,%.4f", label, zone, lat, lon), ""
+	}
+	// A name and a zone, as before: no coordinates, no weather.
+	if label, zone, aliased := strings.Cut(line, "="); aliased {
+		label, zone = strings.TrimSpace(label), strings.Join(strings.Fields(zone), "_")
+		if problem := checkZone(line, label, zone, true); problem != "" {
+			return "", problem
+		}
+		return label + "=" + zone, ""
+	}
+	// A zone on its own. A slash is what tells it from a town; the zones without one that are not
+	// also towns (Singapore is both, and is taken for the town) are named here.
+	if zone := strings.Join(strings.Fields(line), "_"); strings.Contains(zone, "/") || bareZones[zone] {
+		if problem := checkZone(line, "", zone, false); problem != "" {
+			return "", problem
+		}
+		return zone, ""
+	}
+	// A town, with a name of your own before a colon when there is one.
+	label, town := "", line
+	if name, rest, named := strings.Cut(line, ":"); named {
+		label, town = strings.TrimSpace(name), strings.TrimSpace(rest)
+		if label == "" || town == "" {
+			return "", fmt.Sprintf("%q is not a name and a town; use a name like Mama: Pune", line)
+		}
+	}
+	if strings.ContainsAny(label, "=@") {
+		return "", fmt.Sprintf("the name in %q cannot hold = or @", line)
+	}
+	found, err := findPlace(ctx, town, "")
+	if err != nil {
+		return "", fmt.Sprintf("%q could not be looked up: %s", line, err)
+	}
+	if len(found) == 0 {
+		return "", fmt.Sprintf("no place called %q was found; try a town and country, like Warsaw, Poland", town)
+	}
+	// The first match is the one kept, as for the device's own place; a country after the town is
+	// how another of the same name is meant.
+	p := found[0]
+	if _, err := time.LoadLocation(p.Zone); err != nil || p.Zone == "" || p.Zone == "Local" {
+		return "", fmt.Sprintf("%q was found, but its time zone (%q) is not one this device knows", line, p.Zone)
+	}
+	if label == "" {
+		label, _, _ = strings.Cut(town, ",")
+		label = strings.TrimSpace(label)
+	}
+	return fmt.Sprintf("%s=%s@%.4f,%.4f", label, p.Zone, p.Lat, p.Lon), ""
+}
+
+// checkZone is why a name and a zone cannot be kept, or "" when they can.
+func checkZone(line, label, zone string, aliased bool) string {
+	if aliased && label == "" {
+		return fmt.Sprintf("%q has no name before its =; use a name like Pune=Asia/Kolkata", line)
+	}
+	if strings.ContainsAny(label, "=@") {
+		return fmt.Sprintf("the name in %q cannot hold = or @", line)
+	}
+	if _, err := time.LoadLocation(zone); err != nil || zone == "Local" {
+		return fmt.Sprintf("%q is not a time zone this device knows; use a name like America/Chicago or Europe/Paris, or a town like Warsaw", zone)
+	}
+	return ""
+}
+
+// parseCoords is "@52.2297,21.0122" without its @: a latitude and a longitude.
+func parseCoords(s string) (lat, lon float64, ok bool) {
+	a, b, cut := strings.Cut(strings.TrimSpace(s), ",")
+	if !cut {
+		return 0, 0, false
+	}
+	lat, err1 := strconv.ParseFloat(strings.TrimSpace(a), 64)
+	lon, err2 := strconv.ParseFloat(strings.TrimSpace(b), 64)
+	if err1 != nil || err2 != nil || lat < -90 || lat > 90 || lon < -180 || lon > 180 {
+		return 0, 0, false
+	}
+	return lat, lon, true
+}
+
+// zoneCity is a zone said as a place, for a kept place that lost its name: "Europe/Warsaw" is "Warsaw".
+func zoneCity(zone string) string {
+	if i := strings.LastIndexByte(zone, '/'); i >= 0 {
+		zone = zone[i+1:]
+	}
+	return strings.ReplaceAll(zone, "_", " ")
 }

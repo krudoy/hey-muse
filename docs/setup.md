@@ -199,12 +199,14 @@ the Spot too, in its settings.
 - **Swipe between clock styles**: on by default. Turn it off (setup page, Screen & Photos, or the
   switch in Home Assistant) so a swipe across the clock leaves its style alone. It's off whenever
   **Tap on the clock** is *Nothing*, too.
-- **World clock places** (setup page, Screen & Photos tab): the World style's places, as time zone
-  names with commas between them, like `America/Chicago, Europe/Paris, Asia/Tokyo`. Up to three; the
-  Spot shows the first two. Leave it empty for New York, London and Tokyo. A place can be given a
-  name of your own, like `Pune=Asia/Kolkata`, and then shows under that name. The first row is the
-  device's own place: it shows the name of the place saved for the weather, and "Here" when no
-  place is saved.
+- **World clock places** (setup page, Screen & Photos tab): the World style's places, one on a line,
+  up to three; the Spot shows the first two. A line is a town, like `Warsaw` — looked up when you
+  save, and its row then shows its weather beside the day — or a name of your own and a town, like
+  `Mama: Pune`. Add a country (`Warsaw, Poland`) when a town's name is not the one you meant: the
+  first match is the one kept. A time zone name like `Europe/London`, or a name and a zone like
+  `Pune=Asia/Kolkata`, still works and shows no weather. Leave it empty for New York, London and
+  Tokyo. The first row is the device's own place: it shows the name of the place saved for the
+  weather, and "Here" when no place is saved, with the weather the clock already has.
 - **Theme**, **Answer time** and **Now playing** (the full page, or a strip over the clock).
 - **Tap on the clock** (Show): *Assist*, as it always was, *Dashboard* to open the dashboard, *Deck*
   to open TECHO5 Deck (until a deck has buttons, a tap still starts Assist), or *Nothing*, for a panel

@@ -168,6 +168,9 @@ type styleFacts struct {
 	days      []hass.Day
 	next      []hass.Event
 	places    []worldPlace
+	// homeSky is the weather here in words ("40° Cloudy") for the World style's own row, from the
+	// reading the clock already has; empty when there is none.
+	homeSky string
 	// hadToday is today having had an event that is over now, for the Agenda's "nothing else today".
 	hadToday bool
 }
@@ -186,14 +189,28 @@ func styleFactsFor(style string, now time.Time) (f styleFacts) {
 		f.hadToday = slices.ContainsFunc(events, func(e hass.Event) bool { return !e.End.After(now) })
 	case styleWorld:
 		f.places = worldPlaces(config.Get().Screen.WorldClocks)
+		for i := range f.places {
+			f.places[i].sky = worldSky(f.places[i], now)
+		}
+		if w := home.Get().Weather(); w.Temp != "" && w.Condition != "" {
+			f.homeSky = w.Temp + " " + locale.Sky(w.Condition, screenLang())
+		}
 	}
 	return f
 }
 
-// worldPlace is one of the World style's clocks: a name and its time zone.
+// worldPlace is one of the World style's clocks: a name and its time zone, and, for a place the
+// setup page looked up by town, the coordinates its weather is fetched for.
 type worldPlace struct {
 	name string
 	loc  *time.Location
+	lat  float64
+	lon  float64
+	// placed is the coordinates being there at all; a zone alone has none and shows no weather.
+	placed bool
+	// sky is its weather in words ("18° Rain") as last fetched, for the row's second line; empty
+	// until a fetch has answered, and for a place with no coordinates.
+	sky string
 }
 
 // defaultWorld is the World style's places until somebody chooses their own.
@@ -209,7 +226,9 @@ var worldZones struct {
 }
 
 // worldPlaces is the places named, those whose zone is known, at most maxWorld; none named are the
-// style's own.
+// style's own. A place is a zone ("Europe/London"), a name and a zone ("Pune=Asia/Kolkata"), or a
+// name, a zone and the coordinates its weather is for ("Warsaw=Europe/Warsaw@52.2297,21.0122"), as
+// the setup page keeps them; coordinates that do not read are left off rather than the place lost.
 func worldPlaces(zones []string) []worldPlace {
 	if len(zones) == 0 {
 		zones = defaultWorld
@@ -221,9 +240,10 @@ func worldPlaces(zones []string) []worldPlace {
 	}
 	var out []worldPlace
 	for _, z := range zones {
-		name, zone, aliased := strings.Cut(z, "=")
+		head, coords, placed := strings.Cut(z, "@")
+		name, zone, aliased := strings.Cut(head, "=")
 		if !aliased {
-			name, zone = placeName(z), z
+			name, zone = placeName(head), head
 		}
 		loc, seen := worldZones.locs[zone]
 		if !seen {
@@ -234,10 +254,25 @@ func worldPlaces(zones []string) []worldPlace {
 			loc, worldZones.locs[zone] = l, l
 		}
 		if loc != nil && len(out) < maxWorld {
-			out = append(out, worldPlace{name: name, loc: loc})
+			p := worldPlace{name: name, loc: loc}
+			if placed {
+				p.lat, p.lon, p.placed = parseCoords(coords)
+			}
+			out = append(out, p)
 		}
 	}
 	return out
+}
+
+// dayAndSky is a World row's second line: how its day differs, and its weather, either or both.
+func dayAndSky(day, sky string) string {
+	switch {
+	case day == "":
+		return sky
+	case sky == "":
+		return day
+	}
+	return day + " · " + sky
 }
 
 // placeName is a time zone said as a place: "America/New_York" is "New York".

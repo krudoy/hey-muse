@@ -53,16 +53,16 @@ func (r *renderer) binaryStyle(s scene, box image.Rectangle) {
 }
 
 // worldStyle is the time here and in up to three other places, a row each: the place, how its day
-// differs from here, and its time.
+// differs from here and its weather, and its time.
 func (r *renderer) worldStyle(s scene, box image.Rectangle) {
 	type row struct {
 		name, day string
 		at        time.Time
 		here      bool
 	}
-	rows := []row{{name: homeName(), at: s.now, here: true}}
+	rows := []row{{name: homeName(), day: s.style.homeSky, at: s.now, here: true}}
 	for _, p := range s.style.places {
-		rows = append(rows, row{name: p.name, day: placeDay(s.now, p.loc), at: s.now.In(p.loc)})
+		rows = append(rows, row{name: p.name, day: dayAndSky(placeDay(s.now, p.loc), p.sky), at: s.now.In(p.loc)})
 	}
 	h := box.Dy() / len(rows)
 	hd := h * 100 / r.s(100) // the row's height, in the units faces are sized in
@@ -99,7 +99,8 @@ func (r *renderer) worldStyle(s scene, box image.Rectangle) {
 		room := tx - box.Min.X - r.s(24)
 		day := w.day
 		if w.here {
-			day = locale.Weekday(s.now, screenLang()) + ", " + locale.MonthDay(s.now, screenLang()) + alarmSuffix(s)
+			// Here is today, with its weather after the date and the alarm after that.
+			day = dayAndSky(locale.Weekday(s.now, screenLang())+", "+locale.MonthDay(s.now, screenLang()), w.day) + alarmSuffix(s)
 		}
 		if w.here {
 			// Here is today: its date opens the calendar, as the date does on the other styles.

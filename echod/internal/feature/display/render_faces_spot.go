@@ -47,16 +47,18 @@ func (r *roundRenderer) binaryFace(s roundScene) {
 // spotWorld is how many of the World style's places the round face has room for.
 const spotWorld = 2
 
-// worldFace is the time here and in up to two other places, a row each.
+// worldFace is the time here and in up to two other places, a row each. The second line is how a
+// place's day differs and its weather; the circle is narrow, so a long line is clipped from the
+// right and the temperature, coming before the condition word, is what survives.
 func (r *roundRenderer) worldFace(s roundScene) {
 	type row struct {
 		name, day string
 		at        time.Time
 		here      bool
 	}
-	rows := []row{{name: homeName(), day: locale.DayAndNumber(s.now, screenLang()), at: s.now, here: true}}
+	rows := []row{{name: homeName(), day: dayAndSky(locale.DayAndNumber(s.now, screenLang()), s.style.homeSky), at: s.now, here: true}}
 	for _, p := range s.style.places[:min(len(s.style.places), spotWorld)] {
-		rows = append(rows, row{name: p.name, day: placeDay(s.now, p.loc), at: s.now.In(p.loc)})
+		rows = append(rows, row{name: p.name, day: dayAndSky(placeDay(s.now, p.loc), p.sky), at: s.now.In(p.loc)})
 	}
 	tf := r.styleFace(true, 56)
 	nf := r.styleFace(true, 24)

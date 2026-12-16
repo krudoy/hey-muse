@@ -40,6 +40,9 @@ Small changes on top, each its own commit, so they can be rebased or dropped:
   parameter with the `tts-1` and `tts-1-hd` models; the default model is never sent one.
 - **Named World clock places.** A place can be written `Pune=Asia/Kolkata` and then shows under
   that name instead of the zone's city.
+- **Weather in the World clock.** A place written as a town (`Warsaw`, or `Mama: Pune` for a name
+  of your own) is looked up on the setup page and its row shows its weather beside the day, from
+  Open-Meteo; a place written as a time zone shows no weather, as before.
 - **The World clock names its own place.** The first row shows the name of the place saved on the
   setup page — the town the weather is for — instead of "Here", when a place is saved.
 - **A Russian screen language.** The clock's dates, the forecast's days and the weather's words in

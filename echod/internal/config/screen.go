@@ -61,7 +61,9 @@ type Screen struct {
 	ClockStyle string `json:"clock_style,omitempty"`
 
 	// WorldClocks are the World style's places, as time zone names ("Europe/London"), each optionally
-	// given a name of its own ("Pune=Asia/Kolkata"); none for its own three.
+	// given a name of its own ("Pune=Asia/Kolkata") and, for a place the setup page looked up by town,
+	// its coordinates after an @ ("Warsaw=Europe/Warsaw@52.2297,21.0122"), which is what its weather
+	// is fetched for; none for its own three. A place without coordinates shows no weather.
 	WorldClocks []string `json:"world_clocks,omitempty"`
 
 	// NightByHA leaves the night to Home Assistant: the hours are not followed, and it is night only
