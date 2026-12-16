@@ -42,6 +42,9 @@ Small changes on top, each its own commit, so they can be rebased or dropped:
   that name instead of the zone's city.
 - **The World clock names its own place.** The first row shows the name of the place saved on the
   setup page — the town the weather is for — instead of "Here", when a place is saved.
+- **A Russian screen language.** The clock's dates, the forecast's days and the weather's words in
+  Russian, picked as the Screen language like the others; the Go fonts the screen draws with
+  already carry Cyrillic.
 - **A WSL build fix.** The Linux build scripts accept the `arm` binfmt registration name, which is
   what WSL registers, beside `qemu-arm`.
 

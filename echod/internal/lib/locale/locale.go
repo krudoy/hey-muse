@@ -80,6 +80,18 @@ var langs = map[string]*words{
 			"sunny": "Zonnig", "windy": "Winderig", "windy-variant": "Winderig",
 		},
 	},
+	"ru": {
+		days:        [7]string{"воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"},
+		shortDays:   [7]string{"вс", "пн", "вт", "ср", "чт", "пт", "сб"},
+		months:      [12]string{"января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"},
+		shortMonths: [12]string{"янв.", "фев.", "мар.", "апр.", "май", "июнь", "июль", "авг.", "сен.", "окт.", "ноя.", "дек."},
+		sky: map[string]string{
+			"clear-night": "Ясно", "cloudy": "Облачно", "exceptional": "Экстремально", "fog": "Туман", "hail": "Град",
+			"lightning": "Гроза", "lightning-rainy": "Гроза", "partlycloudy": "Переменная облачность",
+			"pouring": "Ливень", "rainy": "Дождь", "snowy": "Снег", "snowy-rainy": "Мокрый снег",
+			"sunny": "Солнечно", "windy": "Ветрено", "windy-variant": "Ветрено",
+		},
+	},
 }
 
 // phrases are the few words written beside a date: today, as the forecast heads its first day, and
@@ -103,6 +115,9 @@ var phrases = map[string]map[string]string{
 	"nl": {"here": "Hier", "today": "Vandaag", "alarm": "Wekker", "snoozed": "Sluimeren tot", "tomorrow": "Morgen", "yesterday": "Gisteren",
 		"now": "Nu", "allday": "Hele dag", "nothing": "Niets in de agenda", "nothingtoday": "Niets vandaag",
 		"nothingelse": "Verder niets vandaag"},
+	"ru": {"here": "Здесь", "today": "Сегодня", "alarm": "Будильник", "snoozed": "Отложен до", "tomorrow": "Завтра", "yesterday": "Вчера",
+		"now": "Сейчас", "allday": "Весь день", "nothing": "Календарь пуст", "nothingtoday": "Сегодня пусто",
+		"nothingelse": "На сегодня больше ничего"},
 }
 
 // Here is the World clock's own place.

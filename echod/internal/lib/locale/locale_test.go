@@ -17,6 +17,7 @@ func TestDates(t *testing.T) {
 		{"fr", "Lundi 5 janvier", "Lun. 5 janv.", "5 janvier", "Lun. 5"},
 		{"it", "Lunedì 5 gennaio", "Lun 5 gen", "5 gennaio", "Lun 5"},
 		{"nl", "Maandag 5 januari", "Ma 5 jan", "5 januari", "Ma 5"},
+		{"ru", "Понедельник 5 января", "Пн 5 янв.", "5 января", "Пн 5"},
 	} {
 		if got := LongDate(mon, c.lang); got != c.long {
 			t.Errorf("%q long: %q, want %q", c.lang, got, c.long)

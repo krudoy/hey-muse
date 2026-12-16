@@ -81,6 +81,13 @@ var Languages = map[string]Set{
 		GoHome: []string{"beginscherm", "startscherm", "terug naar de klok", "laat de klok zien"},
 		Camera: []string{"laat", "toon", "camera"},
 	},
+	"ru": {
+		Weather:    []string{"погод", "прогноз", "температур", "дожд", "снег", "снеж", "гроза", "шторм", "осадк", "как жарко", "как холодно", "солнечно", "облачно", "радар"},
+		Radar:      []string{"радар", "карта дождя", "карта осадков", "карта погоды"},
+		NotWeather: []string{"звук дождя", "звуки дождя", "шум дождя"},
+		GoHome:     []string{"главный экран", "на главный экран", "обратно к часам", "покажи часы"},
+		Camera:     []string{"покажи", "камер"},
+	},
 }
 
 // MatchAll is the Language setting that consults every table, as this behaved before the tables
