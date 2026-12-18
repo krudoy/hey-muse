@@ -1,0 +1,15 @@
+﻿{
+  "type": "micro",
+  "wake_word": "Хай Муся",
+  "author": "Konstantin Rudoy",
+  "model": "hai_musya_v2.tflite",
+  "trained_languages": ["ru"],
+  "version": 2,
+  "micro": {
+    "probability_cutoff": 0.99,
+    "feature_step_size": 10,
+    "sliding_window_size": 3,
+    "tensor_arena_size": 26080,
+    "minimum_esphome_version": "2024.7.0"
+  }
+}
